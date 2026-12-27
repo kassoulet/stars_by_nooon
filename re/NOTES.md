@@ -85,3 +85,6 @@ The XM (`web/stars.xm`) was wrong: `re/mod2xm.py` snapped every period to the 36
 - libopenmpt against timeline.json, all 7674 rows, same sequence: 0.147 s early at the end; two straight lines (tempo change at 77.949 s) fit within 2.6 ms: `web/songtime.js`.
 
 x87 control word (audit of 2026-12-27): no effect on the pictures. No x87 instruction was executed in a run of the emulator script (part of the demo, not all of it), and the image has no fldcw.
+
+## The sound's rate (2026-12-27)
+- `web/songtime.js` holds at 48 kHz only: rendered at 44.1 kHz the last row comes 0.12 s elsewhere. The player now makes a 48 kHz AudioContext and hands it to chiptune3.

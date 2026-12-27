@@ -30,7 +30,9 @@ go.onclick = async () => {
   let paused = false, seeking = false;
   const timeline = await (await fetch('timeline.json')).json();           // [seconds, order<<8|row], from the MOD simulation
   const timelinePos = t => { let lo = 0, hi = timeline.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (timeline[m][0] <= t) lo = m; else hi = m - 1; } return timeline[lo][1]; };
-  const music = new ChiptuneJsPlayer({ repeatCount: 0, stereoSeparation: 70 });
+  const sound = new AudioContext({ sampleRate: 48000 });                 // the rate songtime.js was measured at
+  const music = new ChiptuneJsPlayer({ context: sound, repeatCount: 0, stereoSeparation: 70 });
+  music.gain.connect(sound.destination);
   await new Promise(r => music.onInitialized(r));
   // The picture's time is tied to the clock the sound is played by, and the module is put there to the sample (playclock.js).
   // A tick's music row is the row the module plays at that tick's time, so playing and seeking draw the same.

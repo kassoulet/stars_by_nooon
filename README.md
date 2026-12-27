@@ -57,6 +57,8 @@ Measured with `node web/tools/musictest.mjs` (headless, muted): the samples the 
 
 The picture was driven by the page's clock, started before the music had loaded, and read the row last reported by the player. Now each tick reads the row the music plays at that tick's time (`timeline.json`), so playing and seeking draw the same way. libopenmpt runs a little faster than that table (0.147 s at the end, whole samples per tick, at 48 kHz); `web/songtime.js` converts between the two. For the run on the old player, `window.stars` was added to the copy. New pictures per second in Firefox at 60 refreshes per second: 59.8 before, 59.3 now.
 
+The AudioContext is made with 48 kHz since 2026-12-27. `web/songtime.js` fits libopenmpt's tempo at that rate; on a computer whose sound runs at 44.1 kHz the module would play at another speed and be 0.12 s off by its end (rendered at both rates, not heard in a browser). At 48 kHz nothing changes; `web/tools/musictest.mjs --short` passes.
+
 ## Known gaps
 
 - Part I's second half is not verified against the original; text-mode ending screen not ported.
