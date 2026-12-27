@@ -83,3 +83,5 @@ The XM (`web/stars.xm`) was wrong: `re/mod2xm.py` snapped every period to the 36
 - Now `web/playclock.js`: the audio clock smoothed (Firefox moves it in 10.7/21.3 ms steps; the first readings are averaged, a new context's clock is waited for), module placed by `setPosAt {pos, at}`, placed again if it is ever more than 30 ms off.
 - The picture's ticks come from the clock (70 a second), and `ctx.pos()` is always the row of `timeline.json` at the tick. Before, playing used the row of the last message.
 - libopenmpt against timeline.json, all 7674 rows, same sequence: 0.147 s early at the end; two straight lines (tempo change at 77.949 s) fit within 2.6 ms: `web/songtime.js`.
+
+x87 control word (audit of 2026-12-27): no effect on the pictures. No x87 instruction was executed in a run of the emulator script (part of the demo, not all of it), and the image has no fldcw.
