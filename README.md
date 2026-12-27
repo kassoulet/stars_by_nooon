@@ -31,12 +31,27 @@ Self-decrypting stub (emulated with Unicorn) → PKLITE-style LZ → flat 32-bit
 
 Optional scanline overlay in the web player (checkbox or key `C`, remembered, default off): a CSS overlay with one soft dark band per source row (200) and a faint vignette. The picture is then sized to a whole number of device pixels per source row (needs at least 2, otherwise the option is greyed out). Display only; pixel data is untouched.
 
+## Music and picture
+
+libopenmpt goes to the next row when it is sent to a time, so after a jump the music was ahead of the picture by up to a row, and only the parts that wait for a music row noticed. Now the picture's time comes from the audio clock without its steps (`web/playclock.js`), and the module starts at the picture's time to the sample (`setPosAt`, added to `web/lib/chiptune3.worklet.js`).
+
+| music minus picture, ms (Firefox, 48 kHz, 2026-12-27) | before | now |
+|---|---|---|
+| played from the start | -312.8 | +4.2 |
+| after 9 jumps | +20.4 to +136.2 | -1.9 to +3.4 |
+| after a pause | +154.0 | +4.3 |
+| after 20 s of playing | +44.0 | +1.5 |
+
+Measured with `node web/tools/musictest.mjs` (headless, muted): the samples the player really puts out are recorded in the page, found again in an uninterrupted rendering of the module, and compared with the picture's time at every refresh; one run each. It fails on the old player (`WEB=DIR` serves another copy). The pictures at the 9 jump times are the same as before (`--pictures`). Not checked: the delay of the sound card and the screen, 44.1 kHz, Chrome, the sound by ear.
+
+The picture was driven by the page's clock, started before the music had loaded, and read the row last reported by the player. Now each tick reads the row the music plays at that tick's time (`timeline.json`), so playing and seeking draw the same way. libopenmpt runs a little faster than that table (0.147 s at the end, whole samples per tick, at 48 kHz); `web/songtime.js` converts between the two. For the run on the old player, `window.stars` was added to the copy. New pictures per second in Firefox at 60 refreshes per second: 59.8 before, 59.3 now.
+
 ## Known gaps
 
 - Part I's second half is not verified against the original; text-mode ending screen not ported.
 - Parts assume one tick per frame (70 Hz); the original's animation speed may differ on slow frames.
 - Random dots in the text part can't match the original exactly (seed depends on earlier parts).
-- Seeking replays effects from the start of the current part, so a seeked frame can differ slightly from a normal run.
+- Seeking replays effects from the start of the current part, on the same rows as playing; that a seeked frame equals the played one was not checked.
 - Music is converted MOD → XM and played by libopenmpt, so mixing differs from the original LCA player.
 
 ## Credits

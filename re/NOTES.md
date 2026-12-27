@@ -77,3 +77,9 @@ Known gaps: partb-I second half unverified vs original; text-mode ending (0x7dd)
 
 ## Music conversion fix
 The XM (`web/stars.xm`) was wrong: `re/mod2xm.py` snapped every period to the 36-note ProTracker table, but the song uses periods 45..1076 (351 of 3463 notes outside the table), so high/low notes were clamped to the wrong pitch. Notes now use `round(49-12*log2(p/428))` (clamped 1..96) and the samples get -20/128 semitone finetune (XM C-4 = 8363 Hz vs Amiga C-2 = 8287 Hz). Check: libopenmpt renders of the original MOD (first 128 orders, rebuilt as a standard 16CH MOD; the original has a non-standard 256-entry order list so it cannot be loaded as is, and a standard MOD allows only 128 orders) and of the XM now agree in every octave band to a flat +3.5 dB (XM is louder), with identical duration. Pitfall: `openmpt123 --render` silently keeps an existing .wav unless `--force` is given.
+
+## Music where the picture is (2026-12-27)
+- Before: module sent with set_position_seconds (lands on the next row), only the parts that wait for a music row noticed. Old/new, music minus picture in ms: start -312.8 / +4.2, 9 jumps +20.4 to +136.2 / -1.9 to +3.4, after a pause +154.0 / +4.3, after 20 s +44.0 / +1.5 (`node web/tools/musictest.mjs`).
+- Now `web/playclock.js`: the audio clock smoothed (Firefox moves it in 10.7/21.3 ms steps; the first readings are averaged, a new context's clock is waited for), module placed by `setPosAt {pos, at}`, placed again if it is ever more than 30 ms off.
+- The picture's ticks come from the clock (70 a second), and `ctx.pos()` is always the row of `timeline.json` at the tick. Before, playing used the row of the last message.
+- libopenmpt against timeline.json, all 7674 rows, same sequence: 0.147 s early at the end; two straight lines (tempo change at 77.949 s) fit within 2.6 ms: `web/songtime.js`.

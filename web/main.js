@@ -1,6 +1,8 @@
 import { Vga, Resources, browserLoader } from './engine.js';
 import { SCRIPT } from './script.js';
 import { ChiptuneJsPlayer } from './lib/chiptune3.js';
+import { PlayClock } from './playclock.js';
+import { songTime, demoTime } from './songtime.js';
 
 const go = document.getElementById('go'), cv = document.getElementById('c'), hud = document.getElementById('hud'), g = cv.getContext('2d');
 const stage = document.getElementById('stage'), crt = document.getElementById('crt'), crtc = document.getElementById('crtc'), SRC_ROWS = 200;
@@ -21,23 +23,26 @@ crtc.onchange = () => { try { localStorage.crt = crtc.checked ? '1' : '0'; } cat
 addEventListener('resize', crtLayout); document.addEventListener('fullscreenchange', crtLayout);
 matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', crtLayout);
 const img = g.createImageData(320, 200), px = new Uint32Array(img.data.buffer);
-const TICK = 1000 / 70;
+const HZ = 70, STEP_MS = 30;                              // ticks per second; the longest a refresh works on ticks it is behind
 go.onclick = async () => {
   go.style.display = 'none'; stage.style.display = 'block'; crtLayout();
   const vga = new Vga(), res = new Resources(browserLoader);
-  let pos = 0, time = 0, paused = false, seeking = false, simPos = null;   // simPos: timeline-driven pos while fast-forwarding
+  let paused = false, seeking = false;
   const timeline = await (await fetch('timeline.json')).json();           // [seconds, order<<8|row], from the MOD simulation
   const timelinePos = t => { let lo = 0, hi = timeline.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (timeline[m][0] <= t) lo = m; else hi = m - 1; } return timeline[lo][1]; };
   const music = new ChiptuneJsPlayer({ repeatCount: 0, stereoSeparation: 70 });
-  music.onProgress(p => { pos = (p.order << 8) | p.row; time = p.pos; });
   await new Promise(r => music.onInitialized(r));
-  const ctx = { vga, res: res.get, pos: () => simPos ?? pos };
+  // The picture's time is tied to the clock the sound is played by, and the module is put there to the sample (playclock.js).
+  // A tick's music row is the row the module plays at that tick's time, so playing and seeking draw the same.
+  const clock = new PlayClock(), cur = () => demoTime(Math.min(music.duration, clock.read()));
+  const ctx = { vga, res: res.get, pos: () => timelinePos(ticks / HZ) };
   const parts = await Promise.all(SCRIPT.map(async s => (await import(`./parts/${s.part}.js`))[s.x || 'default']));
   await res.preload(parts.flatMap(p => p.resources || []));
-  music.load('stars.xm');
+  const song = await (await fetch('stars.xm')).arrayBuffer(), known = new Promise(r => music.onMetadata(r));
+  music.play(song); music.pause(); await known;            // silent until clock.start()
 
   const starts = [];                                     // tick at which each part started (learned while running)
-  let i = -1, f = 0, done = false, last = performance.now(), acc = 0;
+  let i = -1, f = 0, done = false;
   const step = () => {
     const nx = SCRIPT[i + 1];
     if (nx && (i < 0 || done) && (ctx.pos() > nx.start || !nx.start)) { i++; f = 0; done = false; starts[i] = ticks; vga.blend = false; parts[i].init(ctx); }
@@ -47,34 +52,34 @@ go.onclick = async () => {
   // Seek: parts are stateful, so rebuild by replaying from the start (or from now when going forward) on the MOD timeline, without drawing.
   let ticks = 0;                                         // simulated ticks since start
   const seekTo = async t => {
-    t = Math.max(0, Math.min(t, music.duration - 1)); const target = Math.round(t * 70);
+    t = Math.max(0, Math.min(t, music.duration - 1)); const target = Math.round(t * HZ);
     seeking = true; hud.textContent = 'seeking…';
-    music.pause();
+    clock.stop();
     if (target < ticks) {                                // rewind: restart at the latest known part start before target (parts begin from a black screen)
       let k = SCRIPT.findLastIndex((_, n) => starts[n] <= target);
       vga.clear(); vga.pal.fill(0); i = k - 1; f = 0; done = k > 0; ticks = k < 0 ? 0 : starts[k]; if (k < 0) i = -1;
     }
     for (let n = 0; ticks < target; ticks++) {
-      simPos = timelinePos(ticks / 70); step();
+      step();
       if (++n % 300 === 0) await new Promise(r => setTimeout(r));   // keep UI alive
     }
-    simPos = null; music.setPos(t); if (!paused) music.unpause(); time = t; acc = 0; last = performance.now(); seeking = false;
+    clock.seek(songTime(t)); if (!paused) clock.start(); seeking = false;
   };
-  const togglePause = () => { paused = !paused; paused ? music.pause() : (music.unpause(), last = performance.now(), acc = 0); };
+  const togglePause = () => { paused = !paused; if (!seeking) paused ? clock.stop() : clock.start(); };
   addEventListener('keydown', e => {
     if (e.code === 'Space' || e.key === 'k') { togglePause(); e.preventDefault(); }
-    else if ((e.key === 'ArrowRight' || e.key === 'l') && !seeking) seekTo(time + 5);
-    else if ((e.key === 'ArrowLeft' || e.key === 'j') && !seeking) seekTo(time - 5);
+    else if ((e.key === 'ArrowRight' || e.key === 'l') && !seeking) seekTo(cur() + 5);
+    else if ((e.key === 'ArrowLeft' || e.key === 'j') && !seeking) seekTo(cur() - 5);
     else if (e.key === 'c' && !crtc.disabled) { crtc.checked = !crtc.checked; crtc.onchange(); }
     else if (e.key === 'f') document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen();
   });
   const fmt = s => `${(s / 60) | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
-  const loop = now => {
-    acc += now - last; last = now;
-    if (!paused && !seeking) while (acc >= TICK) { step(); ticks++; acc -= TICK; }
-    else acc = 0;
-    if (!seeking) hud.textContent = `${paused ? '⏸ ' : ''}${fmt(time)} / ${fmt(music.duration || 0)}  ${SCRIPT[i]?.part ?? ''}`;
+  const loop = () => {
+    if (!paused && !seeking) for (const due = Math.floor(cur() * HZ), t0 = performance.now(); ticks < due && performance.now() - t0 < STEP_MS; ticks++) step();
+    if (!seeking) hud.textContent = `${paused ? '⏸ ' : ''}${fmt(cur())} / ${fmt(music.duration)}  ${SCRIPT[i]?.part ?? ''}`;
     vga.toRGBA(px); g.putImageData(img, 0, 0); requestAnimationFrame(loop);
   };
+  clock.attach(music.context, music); await clock.wake(); clock.start();
   requestAnimationFrame(loop);
+  window.stars = { seek: seekTo, cur, toggle: togglePause, get paused() { return paused; }, get busy() { return seeking; } };   // for web/tools/musictest.mjs
 };
