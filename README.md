@@ -2,6 +2,17 @@
 
 # STARS — JavaScript port of Noooon's 1995 MS-DOS demo
 
+<!-- screenshots -->
+<p align="center">
+<a href="https://kassoulet.github.io/stars_by_nooon/"><img src="figures/screenshots/1.webp" width="24%" alt="Screenshot 1"></a>
+<a href="https://kassoulet.github.io/stars_by_nooon/"><img src="figures/screenshots/2.webp" width="24%" alt="Screenshot 2"></a>
+<a href="https://kassoulet.github.io/stars_by_nooon/"><img src="figures/screenshots/3.webp" width="24%" alt="Screenshot 3"></a>
+<a href="https://kassoulet.github.io/stars_by_nooon/"><img src="figures/screenshots/4.webp" width="24%" alt="Screenshot 4"></a>
+</p>
+
+Pictures of the web port. [Play it in the browser](https://kassoulet.github.io/stars_by_nooon/).
+<!-- /screenshots -->
+
 A reverse-engineered reimplementation of **STARS: Wonders of the world** (`STARSv2.EXE`, Noooon, 1995) in plain JavaScript: all effects redrawn in a 320×200 indexed-colour canvas, original music played through libopenmpt.
 
 - **Play:** https://kassoulet.github.io/stars_by_nooon/ (landing page → demo)
