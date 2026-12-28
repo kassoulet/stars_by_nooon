@@ -46,8 +46,7 @@ export default {
     tick();                       // vsync -> ISR 0x12136
     if (S.flag) vga.pal.set(pal);
     camera(); objectsMorph();
-    L.flip(vga.vram);
-    L.render(scene);
+    if (!ctx.skip) { L.flip(vga.vram); L.render(scene); }
     return !S.done;
   },
 };
@@ -65,7 +64,7 @@ function palScript(ctx) {         // 0x11fa1
     if (!S.started) { S.started = 1; S.bp = 0x3f; pal.set(pal26); S.flag = 1; }
     else {
       S.flag = 0;
-      if (S.key > 3 && S.key < 7) { if (++S.logoCnt === 0xe) S.logoCnt = 0; if (S.logoCnt < 7) drawLogo(); }
+      if (S.key > 3 && S.key < 7) { if (++S.logoCnt === 0xe) S.logoCnt = 0; if (S.logoCnt < 7 && !ctx.skip) drawLogo(); }
     }
   } else {
     S.flag = 1;

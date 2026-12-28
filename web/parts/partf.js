@@ -111,6 +111,7 @@ export default {
     // ---- main loop body 0x16590
     if (S.flag) mkPal(pal, S.bb, S.bc, S.bd, S.cl);                       // 0x168a3 (before vsync)
     if (S.flag) vga.pal.set(pal);                                         // after vsync: 0x16892
+    if (ctx.skip) return S.ph !== 2;
     L.flipClear(vga.vram, 0);                                             // 0x78948
     blit(L.back, sprites[(t >> 1) & 0x3f]);                               // 0x16acc
     L.morph(obj);                                                         // 0x78ffe

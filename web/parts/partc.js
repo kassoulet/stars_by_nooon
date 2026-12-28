@@ -106,7 +106,7 @@ export default {
     P[7] += P[3]; P[8] += P[4]; P[0] += P[9]; P[1] += P[10];
     if (--st.count === 0x20) { st.step = -8; st.fc = 0x20; }
     if (st.wobOn) { st.wobPh += st.wobRate; P[6] = st.wobC + ((SIN[st.wobPh & 0xfff] * st.wobAmp) >> 16); }
-    render(vga.vram, P);
+    if (!ctx.skip || st.count < 0) render(vga.vram, P);  // the last picture of a stage stays while the next one waits
     if (st.flip) { st.acc += 1000; if (st.acc > 0xffff) { st.acc &= 0xffff; if (++st.pic === 3) st.pic = 0; } }
     if (st.count < 0) {
       if (st.stage === STAGES.length - 1) { vga.vram.fill(0); st.mode = 'done'; return false; }

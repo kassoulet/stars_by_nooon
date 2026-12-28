@@ -15,7 +15,7 @@ Exactness is stated as the notes state it: "identical" means compared to frames 
   (README, "Known gaps"); on a slow machine the original's per-tick and per-frame quantities drift apart.
 * **The script follows the music.** The MOD has 16 channels, 256 orders (155 used), 73 patterns; the demo compares `(order<<8)|row` with thresholds (`pos > 0x3500` ...).
   The port converts the module to XM keeping orders 1:1 (`re/mod2xm.py`) and gives each part the position through `ctx.pos()`. That is why the player can seek: set the module position,
-  then replay the current part.
+  then run the current part from its start (only the last frames are drawn, `web/run.js`).
 * `web/script.js` chains the parts (a part starts when the previous one is finished *and* the position threshold is passed):
   `intro, e1, e2, partb (0x1700), partc (0x2700), terrain (0x3500), partd, picture 57 (0x5500), partf (0x5820), textg1 (0x6100), parth (0x6900), parti (0x6c00), textg2, partj (0x8700), credits`.
 * The shared tables: `sin[i] = round(65528 * sin(2 pi i / 4096))`, `cos[i] = sin[i + 1024]` (image 0xa740 / 0xb740, 4096 entries, 16.16-ish); every effect that needs a sine uses them.
@@ -210,4 +210,4 @@ path variant (`[0x5799c] == 1`, 0x79df3) is not ported; 22 other table modes are
 
 | exact against the original code under emulation | approximated or not verified |
 |---|---|
-| e1 (all 521 frames), e2 (911 frames), partb (17 ticks + frames), intro pictures/fades, whole outro (1011 frames), picture 57 (palette within 8-bit rounding), parth (420 frames), partc (first 330 frames of each stage), terrain, textg variant 1 (345 frames), partj (320 frames), partd (checked in segments), partf precalc (byte-exact) | partf after tick 700 (transcribed from disassembly), the second half of part I (README: "not verified"), textg random dots (seed), text-mode ending (not ported), seeking (replays from the start of the current part, so a seeked frame can differ slightly), music (MOD->XM through libopenmpt), `V_WARP256` 6/500 clipped triangles |
+| e1 (all 521 frames), e2 (911 frames), partb (17 ticks + frames), intro pictures/fades, whole outro (1011 frames), picture 57 (palette within 8-bit rounding), parth (420 frames), partc (first 330 frames of each stage), terrain, textg variant 1 (345 frames), partj (320 frames), partd (checked in segments), partf precalc (byte-exact) | partf after tick 700 (transcribed from disassembly), the second half of part I (README: "not verified"), textg random dots (seed), text-mode ending (not ported), music (MOD->XM through libopenmpt), `V_WARP256` 6/500 clipped triangles |

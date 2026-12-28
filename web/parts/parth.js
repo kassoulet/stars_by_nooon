@@ -76,7 +76,7 @@ export default {
     }
     // 0x7a061 blit: checkerboard of lut[L0,L2] and L1>>2
     const vr = ctx.vga.vram, par = S.par ^= 1;
-    for (let y = 0; y < 200; y++) {
+    if (!ctx.skip) for (let y = 0; y < 200; y++) {
       const even = ((y & 1) === 0) === (par === 1);   // see notes: row type alternates, flips every frame
       for (let x = 0; x < 320; x++) {
         const i = y * 320 + x;

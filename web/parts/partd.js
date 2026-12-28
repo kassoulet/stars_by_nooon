@@ -46,24 +46,26 @@ export default {
   frame(ctx, f) {
     if (S.wait) { if (ctx.pos() <= 0x4500) return true; S.wait = 0; mix(63); setTile(63); }     // 0xa0e8 at loop start
     const vga = ctx.vga;
-    palScript();                                      // 0xa3c9 (t before this frame's tick)
+    palScript(ctx.skip);                                   // 0xa3c9 (t before this frame's tick)
     tick();                                           // vsync -> callback 0xa4ac
     if (S.flag) vga.pal.set(pal);
-    L.flip(vga.vram);
-    objPath();                                        // 0xa656
-    L.render(scene);
-    L.morph(obj);                                     // 0x78ffe
+    objPath();                                        // 0xa656 (moves the object; drawn below)
+    if (!ctx.skip) {
+      L.flip(vga.vram);
+      L.render(scene);
+      L.morph(obj);                                   // 0x78ffe
+    }
     return !S.done;
   },
 };
 
-function palScript() {
+function palScript(skip) {
   const t = S.t;
   if (t < 0x40) { S.flag = 1; scaleB(t); }
   else if (t < 0x437) S.flag = 0;
-  else if (t < 0x82e) { S.flag = 1; if (S.dw === 0) S.dw = -1; mix(S.w); setTile(S.w); }
+  else if (t < 0x82e) { S.flag = 1; if (S.dw === 0) S.dw = -1; mix(S.w); if (!skip) setTile(S.w); }
   else {
-    S.flag = 1; setTile(S.w);
+    S.flag = 1; if (!skip) setTile(S.w);
     let bx = 0x3f - (t - 0x82e); if (bx > 0x3f) bx = 0x3f;
     if (bx <= 0) { bx = 0; S.done = 1; }
     scaleB(bx);

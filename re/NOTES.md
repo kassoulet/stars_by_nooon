@@ -88,3 +88,10 @@ x87 control word (audit of 2026-12-27): no effect on the pictures. No x87 instru
 
 ## The sound's rate (2026-12-27)
 - `web/songtime.js` holds at 48 kHz only: rendered at 44.1 kHz the last row comes 0.12 s elsewhere. The player now makes a 48 kHz AudioContext and hands it to chiptune3.
+
+## Jumps (2026-12-28)
+- A jump forward drew every frame from the demo's present place: 21.9 s to 323 s in Firefox (load 3.2). Now `web/run.js` goes to the start of the part (table `PARTS`: start tick, number of frames) and passes `ctx.skip` to the parts for frames nobody sees: they move their variables and palettes and draw nothing. Same place 255 ms, worst found 666 ms (359 s, part J; load 3.6 to 3.8).
+- What a picture needs from the ones before: one frame for the back buffer (shown a frame after it is drawn) and part D's morphed vertices; the triangle routines' stale slopes (`R` in lib3d.js); one more for part H's averaged pair. Four are drawn (`DRAWN`). The last frames of a part are always drawn, since its last picture stays while the next part waits for the music; so does a stage's in part C.
+- Not skipped: parts H, J and the text parts (their picture is made from the one before); in H only the copy to the screen is. They cost 0.2 to 0.6 s for the whole part in node.
+- The terrain keeps nothing from the frame before: every ray ends below row 0xa9, where the clearing begins.
+- Checks: `node web/tools/jumptest.mjs --all` 26600/26600 ticks after 8 frames left out; with the old `web/` as reference 6650/6650 and 240 random jumps, 161 redirected ones, 1840/1840 pictures. Playing every tick, old against new: 26600 equal. In Firefox: 4 jumps redirected twice show the same picture as direct ones, 60 new pictures/s at 60 refreshes; `web/tools/musictest.mjs --short` passes (after 9 jumps -0.2 to +2.7 ms).

@@ -75,7 +75,7 @@ export default {
     let e = 0x400;
     if (flag4) e = 0x400 - Math.trunc(0x400 * (t - 0x124) / 0xe4);
     A[0] += e; A[1] += e; A[2] -= e; A[3] -= e;
-    render(vga.vram);
+    if (!ctx.skip) render(vga.vram);
     return k < END_T;
   },
 };

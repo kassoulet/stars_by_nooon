@@ -212,7 +212,8 @@ channels, 256 orders (155 used), 73 patterns; the demo compares
 (<code>pos &gt; 0x3500</code> ...). The port converts the module to XM
 keeping orders 1:1 (<code>re/mod2xm.py</code>) and gives each part the
 position through <code>ctx.pos()</code>. That is why the player can
-seek: set the module position, then replay the current part.</li>
+seek: set the module position, then run the current part from its start
+(only the last frames are drawn, <code>web/run.js</code>).</li>
 <li><code>web/script.js</code> chains the parts (a part starts when the
 previous one is finished <em>and</em> the position threshold is passed):
 <code>intro, e1, e2, partb (0x1700), partc (0x2700), terrain (0x3500), partd, picture 57 (0x5500), partf (0x5820), textg1 (0x6100), parth (0x6900), parti (0x6c00), textg2, partj (0x8700), credits</code>.</li>
@@ -624,8 +625,7 @@ each stage), terrain, textg variant 1 (345 frames), partj (320 frames),
 partd (checked in segments), partf precalc (byte-exact)</td>
 <td>partf after tick 700 (transcribed from disassembly), the second half
 of part I (README: "not verified"), textg random dots (seed), text-mode
-ending (not ported), seeking (replays from the start of the current
-part, so a seeked frame can differ slightly), music (MOD-&gt;XM through
+ending (not ported), music (MOD-&gt;XM through
 libopenmpt), <code>V_WARP256</code> 6/500 clipped triangles</td>
 </tr>
 </tbody>

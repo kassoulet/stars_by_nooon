@@ -1,5 +1,6 @@
 import { Vga, Resources, browserLoader } from './engine.js';
 import { SCRIPT } from './script.js';
+import { Run, HZ } from './run.js';
 import { ChiptuneJsPlayer } from './lib/chiptune3.js';
 import { PlayClock } from './playclock.js';
 import { songTime, demoTime } from './songtime.js';
@@ -23,7 +24,7 @@ crtc.onchange = () => { try { localStorage.crt = crtc.checked ? '1' : '0'; } cat
 addEventListener('resize', crtLayout); document.addEventListener('fullscreenchange', crtLayout);
 matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', crtLayout);
 const img = g.createImageData(320, 200), px = new Uint32Array(img.data.buffer);
-const HZ = 70, STEP_MS = 30;                              // ticks per second; the longest a refresh works on ticks it is behind
+const STEP_MS = 30;                                       // the longest a refresh works on ticks it is behind
 go.onclick = async () => {
   go.style.display = 'none'; stage.style.display = 'block'; crtLayout();
   const vga = new Vga(), res = new Resources(browserLoader);
@@ -37,34 +38,22 @@ go.onclick = async () => {
   // The picture's time is tied to the clock the sound is played by, and the module is put there to the sample (playclock.js).
   // A tick's music row is the row the module plays at that tick's time, so playing and seeking draw the same.
   const clock = new PlayClock(), cur = () => demoTime(Math.min(music.duration, clock.read()));
-  const ctx = { vga, res: res.get, pos: () => timelinePos(ticks / HZ) };
   const parts = await Promise.all(SCRIPT.map(async s => (await import(`./parts/${s.part}.js`))[s.x || 'default']));
   await res.preload(parts.flatMap(p => p.resources || []));
   const song = await (await fetch('stars.xm')).arrayBuffer(), known = new Promise(r => music.onMetadata(r));
   music.play(song); music.pause(); await known;            // silent until clock.start()
 
-  const starts = [];                                     // tick at which each part started (learned while running)
-  let i = -1, f = 0, done = false;
-  const step = () => {
-    const nx = SCRIPT[i + 1];
-    if (nx && (i < 0 || done) && (ctx.pos() > nx.start || !nx.start)) { i++; f = 0; done = false; starts[i] = ticks; vga.blend = false; parts[i].init(ctx); }
-    vga.beginTick();
-    if (i >= 0 && !done && parts[i].frame(ctx, f++) === false) done = true;
-  };
-  // Seek: parts are stateful, so rebuild by replaying from the start (or from now when going forward) on the MOD timeline, without drawing.
-  let ticks = 0;                                         // simulated ticks since start
+  // the outro's first two pictures change places with the clock's minutes (original: [4] = DOS clock minutes & 1): asked once, so that a jump shows the same ones
+  const run = new Run({ vga, res: res.get, parts, pos: ticks => timelinePos(ticks / HZ), swap: new Date().getMinutes() & 1 });
+  // Jump: run.js starts at the beginning of the part and only counts the frames on the way.  The picture stands still until the new one is made;
+  // a jump asked for meanwhile takes over from this one.
+  let jumps = 0;
   const seekTo = async t => {
+    const mine = ++jumps;
     t = Math.max(0, Math.min(t, music.duration - 1)); const target = Math.round(t * HZ);
     seeking = true; hud.textContent = 'seeking…';
     clock.stop();
-    if (target < ticks) {                                // rewind: restart at the latest known part start before target (parts begin from a black screen)
-      let k = SCRIPT.findLastIndex((_, n) => starts[n] <= target);
-      vga.clear(); vga.pal.fill(0); i = k - 1; f = 0; done = k > 0; ticks = k < 0 ? 0 : starts[k]; if (k < 0) i = -1;
-    }
-    for (let n = 0; ticks < target; ticks++) {
-      step();
-      if (++n % 300 === 0) await new Promise(r => setTimeout(r));   // keep UI alive
-    }
+    while (!run.goTo(target, performance.now() + STEP_MS)) { await new Promise(r => setTimeout(r)); if (mine !== jumps) return; }   // keep UI alive
     clock.seek(songTime(t)); if (!paused) clock.start(); seeking = false;
   };
   const togglePause = () => { paused = !paused; if (!seeking) paused ? clock.stop() : clock.start(); };
@@ -77,9 +66,10 @@ go.onclick = async () => {
   });
   const fmt = s => `${(s / 60) | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
   const loop = () => {
-    if (!paused && !seeking) for (const due = Math.floor(cur() * HZ), t0 = performance.now(); ticks < due && performance.now() - t0 < STEP_MS; ticks++) step();
-    if (!seeking) hud.textContent = `${paused ? '⏸ ' : ''}${fmt(cur())} / ${fmt(music.duration)}  ${SCRIPT[i]?.part ?? ''}`;
-    vga.toRGBA(px); g.putImageData(img, 0, 0); requestAnimationFrame(loop);
+    if (!paused && !seeking) for (const due = Math.floor(cur() * HZ), t0 = performance.now(); run.ticks < due && performance.now() - t0 < STEP_MS;) run.step();
+    if (!seeking) hud.textContent = `${paused ? '⏸ ' : ''}${fmt(cur())} / ${fmt(music.duration)}  ${SCRIPT[run.i]?.part ?? ''}`;
+    if (!seeking) { vga.toRGBA(px); g.putImageData(img, 0, 0); }
+    requestAnimationFrame(loop);
   };
   clock.attach(music.context, music); await clock.wake(); clock.start();
   requestAnimationFrame(loop);

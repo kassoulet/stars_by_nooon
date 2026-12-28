@@ -85,6 +85,8 @@ export default {
     script();
     tickTo(ctx.ticksAt ? ctx.ticksAt(f + 1) : f + 1);     // ticks fire in the vsync wait 0x175e1
     if (S.pal) ctx.vga.pal.set(pal);
+    if (S.f7f) B.z = 0xffda8000 | 0;
+    if (ctx.skip) return !S.end;
     L.flip(ctx.vga.vram);
     { // 0x17342 : wave the 65 vertices 177.. of B from the pristine copy C
       const bv = B.data.v, cv = C.v, bx = i16(S.amp << 4);
@@ -95,7 +97,6 @@ export default {
     bright(1);
     if (S.f7f) {                                          // 0x173a1
       tgt.set(res44);
-      B.z = 0xffda8000 | 0;
       const o3 = { x: B.x >> 1, y: B.y, z: 0xffda8000 | 0, ax: B.ax, ay: (0x800 - B.ay) & 0xffff, az: B.az, data: B.data };
       L.tgt = tgt; L.mode = 21; L.drawObject(o3, false);
       const fs0 = L.fs; L.fs = tgt; L.mode = 2; L.drawObject(A, false); L.fs = fs0;

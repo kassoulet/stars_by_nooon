@@ -72,8 +72,8 @@ export default {
     }
     // main loop: event table (frames 0..0x100: [cbe] += 1)
     if (st.f6d <= 0x100) st.cbe += 1;
-    buildTable(); drawBuf();
-    const v = vga.vram; for (let i = 0; i < 64000; i++) v[i] = BUF[MAP[i]];
+    const v = vga.vram;
+    if (!ctx.skip) { buildTable(); drawBuf(); for (let i = 0; i < 64000; i++) v[i] = BUF[MAP[i]]; }     // no ray keeps anything of the frame before: they all end below row 0xa9
     if (order > 0x44) { v.fill(0); return false; }       // 0x4abfe (callback off) + 0x4a84e (clear VRAM); palette is black (L=0) by then
     return true;
   },

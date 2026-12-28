@@ -60,8 +60,10 @@ export default {
       for (let i = 0; i < 768; i++) pal[i] = ((pal0[i] * S.fade) & 0xffff) >> 6;
       ctx.vga.pal.set(pal);
     }
-    L.flip(ctx.vga.vram);                                                    // 0x78905
-    L.render(scene);                                                         // 0x79483
+    if (!ctx.skip) {
+      L.flip(ctx.vga.vram);                                                  // 0x78905
+      L.render(scene);                                                       // 0x79483
+    }
     if (S.stop === 1) return false;
     if ((ctx.pos() >> 8) === 0x27) return false;
     return true;
