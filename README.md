@@ -61,7 +61,7 @@ The AudioContext is made with 48 kHz since 2026-12-27. `web/songtime.js` fits li
 
 ## Known gaps
 
-- Part I's second half is not verified against the original; text-mode ending screen not ported.
+- Part I's second half is not verified against the original, part F only up to tick 700; text-mode ending screen not ported.
 - Parts assume one tick per frame (70 Hz); the original's animation speed may differ on slow frames.
 - Random dots in the text part can't match the original exactly (seed depends on earlier parts).
 - Seeking replays effects from the start of the current part, on the same rows as playing; that a seeked frame equals the played one was not checked.
